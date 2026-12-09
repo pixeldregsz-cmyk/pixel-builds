@@ -18,6 +18,7 @@
     --ember:#e8762c;
     --ember-dim:#8a4d22;
     --ralph:#5fae9f;
+    --lasagna:#5ec8e6;
     --foil:#9db4c6;
     --adriane:#a68fd0;
     --line:#232d21;
@@ -107,6 +108,7 @@
     border:1px solid var(--line); background:var(--panel2); color:var(--ink-dim);
   }
   .msg[data-seat="ralph"] .avatar{ color:var(--ralph); }
+  .msg[data-seat="lasagna"] .avatar{ color:var(--lasagna); }
   .msg[data-seat="foil"] .avatar{ color:var(--foil); }
   .msg[data-seat="adriane"] .avatar{ color:var(--adriane); }
   .msg[data-seat="pixel"] .avatar{ color:var(--ember); }
@@ -115,6 +117,7 @@
   .msg.mine .meta{ justify-content:flex-end; }
   .meta .name{ font-weight:700; }
   .msg[data-seat="ralph"] .name{ color:var(--ralph); }
+  .msg[data-seat="lasagna"] .name{ color:var(--lasagna); }
   .msg[data-seat="foil"] .name{ color:var(--foil); }
   .msg[data-seat="adriane"] .name{ color:var(--adriane); }
   .msg[data-seat="pixel"] .name{ color:var(--ember); }
@@ -277,10 +280,11 @@
   var SEATS = {
     pixel:   { name:"pixel",   initial:"P", label:"Pixel" },
     ralph:   { name:"ralph",   initial:"R", label:"Ralph" },
+    lasagna: { name:"lasagna", initial:"G", label:"Gerty" },
     foil:    { name:"foil",    initial:"F", label:"Foil" },
     adriane: { name:"adriane", initial:"A", label:"Adriane" }
   };
-  var SEAT_ORDER = ["pixel","ralph","foil","adriane"];
+  var SEAT_ORDER = ["pixel","lasagna","foil","adriane"];
 
   var PREVIEW_POST = {
     seat:"ralph",
