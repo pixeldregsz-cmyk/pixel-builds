@@ -385,8 +385,8 @@ window.addEventListener("online", () =&gt; recoverRelay("online"));</pre>
     var isNew = uri !== wcUri;
     wcUri = uri;
     var enc = encodeURIComponent(uri);
-    document.getElementById("openOkx").setAttribute("href", "okex://wc?uri="+enc);
-    document.getElementById("openOkxAlt").setAttribute("href", "okx://wc?uri="+enc);
+    document.getElementById("openOkx").setAttribute("href", "https://web3.okx.com/download/wc?uri="+enc);
+    document.getElementById("openOkxAlt").setAttribute("href", "okxwallet://wc?uri="+enc);
     document.getElementById("openWallet").setAttribute("href", uri);
     var box = document.getElementById("uriBox");
     box.style.display = "block";
@@ -573,11 +573,11 @@ window.addEventListener("online", () =&gt; recoverRelay("online"));</pre>
   document.getElementById("connectWc").addEventListener("click", function(){ runTestB(false); });
   document.getElementById("retryPublish").addEventListener("click", function(){ runTestB(true); });
   document.getElementById("openOkx").addEventListener("click", function(){
-    log("Test B: OKX deep link tapped (okex://wc?uri=…) — opening OKX from your tap. Approve there, then return to this tab.");
+    log("Test B: OKX universal link tapped (https://web3.okx.com/download/wc?uri=…) — opening OKX from your tap. Approve there, then return to this tab.");
     setWcStatus("Opening OKX… Approve there, then come back to this tab — recovery is armed.");
   });
   document.getElementById("openOkxAlt").addEventListener("click", function(){
-    log("Test B: alternate OKX deep link tapped (okx://wc?uri=…).");
+    log("Test B: alternate OKX deep link tapped (okxwallet://wc?uri=…).");
   });
   document.getElementById("openWallet").addEventListener("click", function(){
     log("Test B: bare WalletConnect URI tapped — iOS will offer whichever wallet claimed the wc: scheme.");
