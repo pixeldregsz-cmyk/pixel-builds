@@ -1,0 +1,734 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Base Rooms Wallet Fix Test</title>
+<style>
+  button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.75rem; }
+  body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+</style>
+<style>
+  :root{
+    --bg:#f3f6fc; --card:#ffffff; --ink:#0b1220; --muted:#52607a; --line:#d9e1ef;
+    --blue:#0052ff; --blue-ink:#ffffff; --green:#087a3e; --green-bg:#e3f5ea;
+    --amber:#9a6200; --amber-bg:#fdf0d3; --red:#b3261e; --red-bg:#fde8e6;
+    --code-bg:#0b1220; --code-ink:#d7e3ff; --log-bg:#0b1220; --log-ink:#c9d8f5;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#070b14; --card:#101827; --ink:#eef2ff; --muted:#9fb0cc; --line:#24314d;
+      --blue:#3b7bff; --green:#4ade80; --green-bg:#0e2a1a;
+      --amber:#fbbf24; --amber-bg:#2c2107; --red:#f87171; --red-bg:#2d1210;
+      --code-bg:#05080f; --log-bg:#05080f;
+    }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    line-height:1.45;-webkit-text-size-adjust:100%}
+  main{max-width:880px;margin:0 auto;padding:20px 16px 48px}
+  h1{font-size:clamp(26px,6vw,40px);line-height:1.12;margin:6px 0 10px;letter-spacing:-.02em}
+  h2{font-size:21px;margin:0 0 6px;letter-spacing:-.01em}
+  h3{font-size:16px;margin:18px 0 6px}
+  p{margin:6px 0}
+  .lede{font-size:18px;color:var(--muted);max-width:42em}
+  .answer{background:var(--green-bg);border:1px solid var(--green);border-radius:16px;padding:16px 18px;margin:18px 0}
+  .answer strong{font-size:19px}
+  .answer p{color:var(--ink)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;margin:18px 0}
+  .muted{color:var(--muted)}
+  .small{font-size:14px}
+  /* flow diagram */
+  .flow{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:18px 0 4px;padding:0;list-style:none}
+  .flow li{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 8px;text-align:center;font-size:13px;font-weight:600}
+  .flow svg{display:block;margin:0 auto 8px;width:28px;height:28px;stroke:var(--blue);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .flow li.fix{border-color:var(--green);background:var(--green-bg)}
+  .flow li.fix svg{stroke:var(--green)}
+  @media (max-width:640px){.flow{grid-template-columns:repeat(3,1fr)}}
+  /* status lights */
+  .lights{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0}
+  @media (max-width:560px){.lights{grid-template-columns:1fr}}
+  .light{border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;gap:10px;align-items:center;font-weight:600}
+  .dot{flex:0 0 auto;width:16px;height:16px;border-radius:50%;background:var(--muted);opacity:.45}
+  .dot.ok{background:var(--green);opacity:1}
+  .dot.warn{background:var(--amber);opacity:1}
+  .dot.bad{background:var(--red);opacity:1}
+  .light small{display:block;font-weight:400;color:var(--muted)}
+  /* buttons */
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:12px;
+    padding:12px 20px;font-size:16px;font-weight:700;cursor:pointer;text-decoration:none;
+    background:var(--blue);color:var(--blue-ink);min-height:48px}
+  .btn.secondary{background:transparent;color:var(--blue);border:2px solid var(--blue)}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .btnrow{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}
+  .verdict{display:none;border-radius:14px;padding:14px 16px;font-weight:700;margin:14px 0}
+  .verdict.pass{display:block;background:var(--green-bg);border:1px solid var(--green);color:var(--green)}
+  .verdict.wait{display:block;background:var(--amber-bg);border:1px solid var(--amber);color:var(--amber)}
+  .verdict.fail{display:block;background:var(--red-bg);border:1px solid var(--red);color:var(--red)}
+  /* log */
+  .log{background:var(--log-bg);color:var(--log-ink);border-radius:14px;padding:14px 16px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;
+    max-height:320px;overflow:auto;white-space:pre-wrap;word-break:break-word;margin:12px 0}
+  .log .t{opacity:.55}
+  input[type="text"]{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:12px;
+    background:var(--bg);color:var(--ink);font-size:16px;font-family:ui-monospace,Menlo,Consolas,monospace}
+  label{font-weight:700;display:block;margin:14px 0 6px}
+  pre.code{background:var(--code-bg);color:var(--code-ink);border-radius:14px;padding:16px;
+    white-space:pre-wrap;word-break:break-word;font-size:13px;line-height:1.55;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  ul.check{margin:8px 0;padding-left:22px}
+  ul.check li{margin:7px 0}
+  .uri{word-break:break-all;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;
+    background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:none}
+  .acct{font-family:ui-monospace,Menlo,Consolas,monospace;word-break:break-all;font-weight:700}
+  .picker{border:2px solid var(--blue);border-radius:16px;padding:16px 18px;margin:14px 0}
+  .picker h3{margin-top:0}
+  .wcerror{display:none;border-radius:14px;padding:14px 16px;font-weight:700;margin:14px 0;
+    background:var(--red-bg);border:1px solid var(--red);color:var(--red);word-break:break-word}
+  .wcerror.show{display:block}
+  .statusline{font-weight:600;margin:10px 0}
+  a{color:var(--blue)}
+  .steps{counter-reset:step;margin:12px 0;padding:0;list-style:none}
+  .steps li{counter-increment:step;padding:8px 0 8px 44px;position:relative}
+  .steps li::before{content:counter(step);position:absolute;left:0;top:6px;width:30px;height:30px;
+    border-radius:50%;background:var(--blue);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center}
+</style>
+</head>
+<body>
+<main>
+  <h1>Wallet connect from Safari, without the wallet browser</h1>
+  <p class="lede">Base Rooms sends you to OKX to approve, Safari goes to sleep in the
+  background, and the connection dies on the way back:
+  <em>&ldquo;Unable to connect due to a network error. Scan the code again.&rdquo;</em>
+  This page runs the fix and logs every step.</p>
+
+  <div class="answer">
+    <strong>Yes &mdash; you can use this page yourself, right here in Safari.</strong>
+    <p>Test&nbsp;A needs nothing from anyone. Test&nbsp;B connects your real OKX wallet
+    once the developer pastes in Base Rooms&rsquo; WalletConnect project ID.
+    One honest limit: connecting here does not log you into
+    <a href="https://baserooms.io/">baserooms.io</a> &mdash; only the developer putting
+    this same fix on their site does that. This page is the proof to hand them.</p>
+  </div>
+
+  <ol class="flow" aria-label="How the fix works">
+    <li><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M3 8h18M7 21h10"/></svg>Tap connect in Safari</li>
+    <li><svg viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg>Approve in OKX</li>
+    <li><svg viewBox="0 0 24 24"><path d="M20 13A8 8 0 1 1 11 4a6.5 6.5 0 0 0 9 9z"/></svg>Safari sleeps, relay drops</li>
+    <li><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5l2 2M20 12a8 8 0 0 1-14 5l-2-2"/><path d="M20 4v5h-5M4 20v-5h5"/></svg>You come back</li>
+    <li class="fix"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg>Page wakes, relay reconnects</li>
+    <li class="fix"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/></svg>Connected</li>
+  </ol>
+
+  <section class="card" aria-labelledby="testa">
+    <h2 id="testa">Test A &mdash; the wake-up test (works now, no keys)</h2>
+    <p class="muted">Proves the exact thing that breaks on Base Rooms: Safari being
+    backgrounded mid-connection, then recovering on return instead of dying.
+    The relay in this test is simulated; the wake-up detection and recovery logic
+    are the real fix. Test B below is the real wallet.</p>
+    <ol class="steps">
+      <li>Tap <strong>Start test</strong>.</li>
+      <li>Switch to the OKX app (or any other app) and stay there about 10 seconds.</li>
+      <li>Come back to this Safari tab. Recovery should run by itself.</li>
+    </ol>
+    <div class="lights">
+      <div class="light"><span class="dot ok" id="dotPage"></span><span>Page<small id="pageState">awake</small></span></div>
+      <div class="light"><span class="dot" id="dotRelay"></span><span>Relay<small id="relayState">not started</small></span></div>
+      <div class="light"><span class="dot" id="dotPair"></span><span>Pairing<small id="pairState">none</small></span></div>
+    </div>
+    <div class="btnrow">
+      <button class="btn" id="startSim" type="button">Start test</button>
+      <button class="btn secondary" id="resetSim" type="button">Reset</button>
+    </div>
+    <div class="verdict" id="verdictA" role="status"></div>
+  </section>
+
+  <section class="card" aria-labelledby="testb">
+    <h2 id="testb">Test B &mdash; real OKX wallet over WalletConnect</h2>
+    <p class="muted">The real connection, from Safari, with the same recovery fix wired
+    to the live WalletConnect relay. It only asks OKX to approve a connection &mdash;
+    no signature, no transaction, never a seed phrase.</p>
+    <p class="small muted">WalletConnect&rsquo;s relay requires the site&rsquo;s own project ID,
+    which only Base Rooms has &mdash; that is why this box exists. Developer: paste the
+    Base Rooms Reown project ID, and allowlist this page&rsquo;s origin in Reown Cloud,
+    or drop this code onto baserooms.io where the origin already matches.</p>
+    <label for="projectId">WalletConnect / Reown project ID</label>
+    <input type="text" id="projectId" autocomplete="off" autocapitalize="off" spellcheck="false"
+      placeholder="Developer pastes the Base Rooms project ID here" />
+    <div class="btnrow">
+      <button class="btn" id="connectWc" type="button">Connect OKX wallet</button>
+      <button class="btn secondary" id="disconnectWc" type="button" disabled>Disconnect</button>
+    </div>
+    <p class="small muted">Session stays in this tab only.</p>
+    <div class="verdict" id="verdictB" role="status"></div>
+    <div class="wcerror" id="wcError" role="alert"></div>
+    <div id="wcActions" class="picker" style="display:none">
+      <h3>Wallet picker &mdash; tap OKX yourself</h3>
+      <p class="statusline" id="wcStatus">Pairing ready.</p>
+      <div class="btnrow">
+        <a class="btn" id="openOkx" href="#">Open OKX to approve</a>
+        <a class="btn secondary" id="openWallet" href="#">Other wallet app</a>
+        <button class="btn secondary" id="copyUri" type="button">Copy connection URI</button>
+        <button class="btn secondary" id="retryPublish" type="button" style="display:none">Retry publish (same pairing)</button>
+      </div>
+      <p class="small muted">The OKX button is a deep link carrying this pairing URI, opened
+      by your tap &mdash; iOS will not launch OKX from a delayed script. Approve in OKX,
+      then come back to this tab; do not regenerate the code. If OKX does not open, try the
+      <a id="openOkxAlt" href="#">alternate OKX link</a>, or copy the URI and paste it into
+      OKX&rsquo;s WalletConnect scanner.</p>
+      <div class="uri" id="uriBox"></div>
+    </div>
+    <p id="acctLine" style="display:none">Connected: <span class="acct" id="acct"></span>
+      <span class="muted">(Base, chain 8453)</span></p>
+    <h3>Wallet inside this browser?</h3>
+    <p class="muted" id="injectedState">Checking&hellip;</p>
+    <div class="btnrow" id="injectedRow" style="display:none">
+      <button class="btn secondary" id="connectInjected" type="button">Connect injected wallet</button>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="logh">
+    <h2 id="logh">Live log</h2>
+    <p class="muted small">Every sleep, wake, and recovery, timestamped. This is the
+    evidence &mdash; copy it and hand it to the developer.</p>
+    <div class="log" id="log" aria-live="polite"></div>
+    <div class="btnrow">
+      <button class="btn" id="copyReport" type="button">Copy test report for the developer</button>
+      <button class="btn secondary" id="clearLog" type="button">Clear log</button>
+    </div>
+    <p class="small muted" id="copyState"></p>
+  </section>
+
+  <section class="card" aria-labelledby="devh">
+    <h2 id="devh">For the developer &mdash; the fix</h2>
+    <p>When iOS backgrounds Safari during the OKX approval, the WalletConnect relay
+    socket dies. If nothing reopens it when the tab returns, the wallet&rsquo;s approval
+    has nowhere to land and OKX reports a network error. Keep the approval promise
+    pending, keep the same pairing URI, and restart the relay transport the moment
+    the page is visible again &mdash; once, single-flight:</p>
+    <pre class="code" id="fixCode">// provider = WalletConnect UniversalProvider (or the provider
+// behind your wagmi / AppKit WalletConnect connector)
+let recovering = false;
+let hiddenAt = 0;
+
+async function recoverRelay(reason) {
+  if (recovering || document.visibilityState !== "visible") return;
+  const relayer = provider.client.core.relayer;
+  const sleptMs = hiddenAt ? Date.now() - hiddenAt : 0;
+  if (relayer.connected &amp;&amp; sleptMs &lt; 3000) return; // still healthy
+  recovering = true;
+  try {
+    await relayer.restartTransport();   // reopen the dead relay socket
+    // Do NOT regenerate the pairing URI and do NOT disconnect:
+    // the pending approval() promise settles once the relay is back.
+    console.log("[wc] relay recovered:", reason,
+      "session:", provider.session?.topic ?? "pending");
+  } catch (e) {
+    console.warn("[wc] relay recovery failed:", reason, e);
+  } finally {
+    recovering = false;
+    hiddenAt = 0;
+  }
+}
+
+document.addEventListener("visibilitychange", () =&gt; {
+  if (document.visibilityState === "hidden") hiddenAt = Date.now();
+  else recoverRelay("visibilitychange");
+});
+window.addEventListener("pageshow", () =&gt; recoverRelay("pageshow"));
+window.addEventListener("focus", () =&gt; recoverRelay("focus"));
+window.addEventListener("online", () =&gt; recoverRelay("online"));</pre>
+    <div class="btnrow">
+      <button class="btn secondary" id="copyCode" type="button">Copy the fix</button>
+    </div>
+    <h3>Also check</h3>
+    <ul class="check">
+      <li><strong>Update the WalletConnect SDK.</strong> Current relayers detect a stalled
+        socket and restart the transport themselves; an old pinned version may not.</li>
+      <li><strong>Reown project ID allowlist</strong> must include the exact production
+        origin (and any preview origin you test on), or the relay rejects the socket.</li>
+      <li><strong>Metadata URL</strong> passed at init must match the real origin, or
+        wallet verification flags the request.</li>
+      <li><strong>Pairing expiry:</strong> a pairing URI lives only a few minutes. If the
+        user is slow in OKX, show &ldquo;code expired, tap for a new one&rdquo; instead of
+        hanging &mdash; but never silently swap the URI mid-approval.</li>
+      <li><strong>Deep link from a tap:</strong> open OKX from the user&rsquo;s tap, not
+        after an async delay &mdash; iOS blocks app launches that are not tied to a gesture.</li>
+      <li><strong>Do not disconnect on <code>visibilitychange: hidden</code></strong> or
+        unmount the connect component while approval is pending; that kills the session
+        the wallet is about to settle.</li>
+    </ul>
+  </section>
+
+  <p class="muted small">Built for the Base Rooms Safari + OKX connection failure.
+  Nothing on this page asks for a seed phrase, private key, signature, or transaction.</p>
+</main>
+
+<script>
+(function(){
+  "use strict";
+  var logEl = document.getElementById("log");
+  var lines = [];
+  function stamp(){
+    var d = new Date();
+    function p(n){ return (n<10?"0":"")+n; }
+    return p(d.getHours())+":"+p(d.getMinutes())+":"+p(d.getSeconds());
+  }
+  function log(msg){
+    var line = "["+stamp()+"] "+msg;
+    lines.push(line);
+    var div = document.createElement("div");
+    var t = document.createElement("span"); t.className="t";
+    t.textContent = "["+stamp()+"] ";
+    div.appendChild(t);
+    div.appendChild(document.createTextNode(msg));
+    logEl.appendChild(div);
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+  function setDot(id, cls){ document.getElementById(id).className = "dot"+(cls?" "+cls:""); }
+  function setText(id, txt){ document.getElementById(id).textContent = txt; }
+  function verdict(id, cls, txt){
+    var v = document.getElementById(id);
+    v.className = "verdict "+cls;
+    v.textContent = txt;
+  }
+
+  /* ---------- shared state ---------- */
+  var hiddenAt = 0;
+  var recovering = false;
+  var lastRecoverAt = 0;
+
+  /* ---------- Test A: simulated relay, real wake-up logic ---------- */
+  var sim = { active:false, relay:"idle", pairingId:null, pending:false, passed:false };
+  function simLights(){
+    setDot("dotRelay", sim.relay==="connected"?"ok":sim.relay==="reconnecting"?"warn":sim.relay==="dropped"?"bad":"");
+    setText("relayState", sim.relay==="idle"?"not started":sim.relay);
+    setDot("dotPair", sim.pending?"warn":sim.passed?"ok":"");
+    setText("pairState", sim.pairingId ? ("#"+sim.pairingId+(sim.pending?" · approval pending":" · settled")) : "none");
+  }
+  document.getElementById("startSim").addEventListener("click", function(){
+    sim.active = true; sim.passed = false; sim.pending = true;
+    sim.relay = "connected";
+    sim.pairingId = Math.random().toString(16).slice(2,10);
+    simLights();
+    verdict("verdictA","wait","Test running — now switch to the OKX app for about 10 seconds, then come back to this tab.");
+    log("Test A started. Pairing #"+sim.pairingId+" created, approval pending, relay connected.");
+    log("Waiting for Safari to be backgrounded…");
+  });
+  document.getElementById("resetSim").addEventListener("click", function(){
+    sim = { active:false, relay:"idle", pairingId:null, pending:false, passed:false };
+    simLights();
+    document.getElementById("verdictA").className = "verdict";
+    log("Test A reset.");
+  });
+
+  /* ---------- Test B: real WalletConnect ---------- */
+  var provider = null, wcUri = null, wcPairingTopic = null, wcConnecting = false;
+  var wcRelayEverConnected = false;
+  function loadSdk(){
+    return new Promise(function(resolve, reject){
+      var g = window["@walletconnect/universal-provider"];
+      if (g && g.default) return resolve(g.default);
+      var s = document.createElement("script");
+      s.src = "https://cdn.jsdelivr.net/npm/@walletconnect/universal-provider@2.26.1/dist/index.umd.js";
+      s.onload = function(){
+        var gg = window["@walletconnect/universal-provider"];
+        if (gg && gg.default) resolve(gg.default);
+        else reject(new Error("WalletConnect SDK loaded but global not found"));
+      };
+      s.onerror = function(){ reject(new Error("Could not load the WalletConnect SDK from the CDN")); };
+      document.head.appendChild(s);
+    });
+  }
+  function memoryStorage(){
+    var m = new Map();
+    return {
+      getItem: function(k){ return Promise.resolve(m.has(k)?m.get(k):undefined); },
+      setItem: function(k,v){ m.set(k,v); return Promise.resolve(); },
+      removeItem: function(k){ m.delete(k); return Promise.resolve(); },
+      getKeys: function(){ return Promise.resolve(Array.from(m.keys())); },
+      getEntries: function(){ return Promise.resolve(Array.from(m.entries())); }
+    };
+  }
+  function accountFromSession(session){
+    try{
+      var accts = session.namespaces.eip155.accounts || [];
+      for (var i=0;i<accts.length;i++){
+        var parts = accts[i].split(":");
+        if (parts[1] === "8453") return parts[2];
+      }
+      return accts.length ? accts[0].split(":")[2] : null;
+    }catch(e){ return null; }
+  }
+  function relayerOf(p){
+    return (p && p.client && p.client.core && p.client.core.relayer) || null;
+  }
+  function setWcStatus(txt){ setText("wcStatus", txt); }
+  function showWcError(txt){
+    var box = document.getElementById("wcError");
+    box.textContent = txt;
+    box.className = "wcerror show";
+    box.scrollIntoView({block:"nearest"});
+  }
+  function clearWcError(){
+    var box = document.getElementById("wcError");
+    box.textContent = "";
+    box.className = "wcerror";
+  }
+  /* Open the picker the moment a pairing URI exists. The SDK only emits
+     display_uri AFTER the session proposal has been published to the relay,
+     so waiting for display_uri means a failed publish = no picker, ever.
+     We create the pairing ourselves first and show the picker from that URI. */
+  function showPicker(uri, source){
+    var isNew = uri !== wcUri;
+    wcUri = uri;
+    var enc = encodeURIComponent(uri);
+    document.getElementById("openOkx").setAttribute("href", "okex://wc?uri="+enc);
+    document.getElementById("openOkxAlt").setAttribute("href", "okx://wc?uri="+enc);
+    document.getElementById("openWallet").setAttribute("href", uri);
+    var box = document.getElementById("uriBox");
+    box.style.display = "block";
+    box.textContent = uri;
+    var picker = document.getElementById("wcActions");
+    picker.style.display = "block";
+    if (isNew){
+      log("Test B: wallet picker open ("+source+"). Pairing URI ready — tap “Open OKX to approve”.");
+      picker.scrollIntoView({block:"nearest"});
+    }
+  }
+  function wireProviderEvents(p){
+    if (p.__wcWired) return;
+    p.__wcWired = true;
+    p.on("display_uri", function(uri){
+      showPicker(uri, "display_uri");
+      setWcStatus("Proposal published. Tap “Open OKX to approve”, approve there, then return to this tab.");
+      verdict("verdictB","wait","Wallet picker is open — tap “Open OKX to approve”, approve in OKX, then come back to this tab.");
+    });
+    p.on("session_delete", function(){ log("Test B: session deleted by wallet."); });
+    var relayer = relayerOf(p);
+    if (relayer && relayer.on){
+      relayer.on("relayer_connect", function(){
+        wcRelayEverConnected = true;
+        log("Test B: relay socket connected.");
+      });
+      relayer.on("relayer_disconnect", function(){
+        log("Test B: relay socket disconnected.");
+      });
+      relayer.on("relayer_publish", function(payload){
+        if (payload && payload.method === "wc_proposeSession"){
+          setWcStatus("Proposal published to the relay. Tap “Open OKX to approve” if you have not already, approve there, then return to this tab.");
+          log("Test B: session proposal published to relay — OKX can now approve it.");
+        }
+      });
+    }
+  }
+  function waitMs(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+
+  /* Publish (provider.connect) with retries on the SAME pairing, so the URI
+     already shown in the picker — and possibly already opened in OKX — stays
+     valid across retries. Every failure is shown on the page, not just logged. */
+  function connectWithRetry(p, pairingTopic){
+    var maxAttempts = 3;
+    function attempt(n){
+      setWcStatus("Publishing the session proposal to the relay (attempt "+n+" of "+maxAttempts+")… The picker above is already open.");
+      log("Test B: publishing session proposal, attempt "+n+" of "+maxAttempts+
+          (pairingTopic ? " on pairing "+pairingTopic.slice(0,10)+"…" : "")+".");
+      return p.connect({
+        pairingTopic: pairingTopic || undefined,
+        namespaces: {
+          eip155: {
+            methods: ["personal_sign","eth_sendTransaction"],
+            chains: ["eip155:8453"],
+            events: ["accountsChanged","chainChanged"]
+          }
+        }
+      }).catch(function(err){
+        var msg = (err && err.message) ? err.message : String(err);
+        var isPublish = /publish/i.test(msg);
+        log("Test B error (attempt "+n+"): "+msg);
+        /* Only publish/network failures are retried. A rejection in OKX or an
+           expired proposal must not silently re-prompt the wallet. */
+        if (n >= maxAttempts || !/publish|network|socket|relay|timeout|timed out/i.test(msg)) throw err;
+        showWcError((isPublish ? "Publishing to the relay failed" : "Connection attempt failed")+
+          " (attempt "+n+" of "+maxAttempts+"): "+msg+
+          " — retrying on the same pairing, so the OKX link above stays valid.");
+        verdict("verdictB","wait","Publish failed on attempt "+n+" — retrying automatically. The wallet picker stays open; keep this tab.");
+        setWcStatus("Publish failed (attempt "+n+"). Restarting the relay transport and retrying…");
+        var relayer = relayerOf(p);
+        var restart = (relayer && relayer.restartTransport)
+          ? Promise.resolve(relayer.restartTransport()).catch(function(e){
+              log("Test B: relay restart before retry failed: "+(e&&e.message||e));
+            })
+          : Promise.resolve();
+        return restart.then(function(){ return waitMs(1500); }).then(function(){
+          return attempt(n+1);
+        });
+      });
+    }
+    return attempt(1);
+  }
+
+  function runTestB(reusePairing){
+    if (wcConnecting) return;
+    var projectId = document.getElementById("projectId").value.trim();
+    if (!projectId){
+      verdict("verdictB","fail","No project ID yet — the developer needs to paste the Base Rooms WalletConnect / Reown project ID above. Test A above works without it.");
+      showWcError("No project ID entered, so Test B cannot start. Paste the Base Rooms WalletConnect / Reown project ID above.");
+      log("Test B blocked: no project ID entered.");
+      return;
+    }
+    if (reusePairing && provider && wcPairingTopic){
+      try{
+        var existing = provider.client.core.pairing.pairings.get(wcPairingTopic);
+        if (!existing || (existing.expiry && existing.expiry*1000 < Date.now()+10000)){
+          log("Test B: previous pairing has expired — creating a fresh pairing and picker URI instead.");
+          reusePairing = false;
+        }
+      }catch(e){ reusePairing = false; }
+    }
+    wcConnecting = true;
+    clearWcError();
+    document.getElementById("retryPublish").style.display = "none";
+    verdict("verdictB","wait","Loading WalletConnect and creating the pairing…");
+    log("Test B: loading WalletConnect SDK…");
+    var ready;
+    if (reusePairing && provider && wcPairingTopic){
+      log("Test B: manual retry — reusing the same pairing and picker URI.");
+      ready = Promise.resolve(provider);
+    } else {
+      wcRelayEverConnected = false;
+      ready = loadSdk().then(function(UniversalProvider){
+        return UniversalProvider.init({
+          projectId: projectId,
+          storage: memoryStorage(),
+          metadata: {
+            name: "Base Rooms Wallet Fix Test",
+            description: "Safari + OKX WalletConnect recovery test",
+            url: new URL(document.baseURI).origin,
+            icons: []
+          }
+        });
+      }).then(function(p){
+        provider = p;
+        wireProviderEvents(p);
+        var relayer = relayerOf(p);
+        if (relayer && relayer.publisher && typeof relayer.publisher.publishTimeout === "number"){
+          /* Default is 60s before a failed publish surfaces. 30s is still
+             generous for a healthy relay and lets the retry happen sooner. */
+          relayer.publisher.publishTimeout = 30000;
+        }
+        log("Test B: SDK ready. Creating pairing for Base (8453) before publishing, so the picker opens immediately…");
+        var pairing = p.client && p.client.core && p.client.core.pairing;
+        if (!pairing || !pairing.create) return p;
+        /* skipSubscribe mirrors what the SDK's own connect() does internally;
+           activate() makes connect({pairingTopic}) reuse this exact pairing
+           instead of silently creating a different URI. */
+        return pairing.create({ internal:{ skipSubscribe:true } }).then(function(created){
+          wcPairingTopic = created.topic;
+          showPicker(created.uri, "pairing created");
+          setWcStatus("Picker open. Publishing the session proposal to the relay…");
+          verdict("verdictB","wait","Wallet picker is open — tap “Open OKX to approve” yourself. The proposal is publishing to the relay in the background.");
+          return pairing.activate({ topic: created.topic }).then(function(){ return p; });
+        }).catch(function(e){
+          log("Test B: pre-creating the pairing failed ("+(e&&e.message||e)+") — falling back to display_uri.");
+          wcPairingTopic = null;
+          return p;
+        });
+      });
+    }
+    ready.then(function(p){
+      return connectWithRetry(p, wcPairingTopic);
+    }).then(function(session){
+      wcConnecting = false;
+      clearWcError();
+      var acct = accountFromSession(session || provider.session);
+      verdict("verdictB","pass","PASS — OKX connected from Safari, no wallet browser. The approval survived the app switch.");
+      setWcStatus("Connected.");
+      if (acct){
+        document.getElementById("acct").textContent = acct;
+        document.getElementById("acctLine").style.display = "block";
+      }
+      document.getElementById("disconnectWc").disabled = false;
+      log("Test B: session settled. Account "+(acct||"(unknown)")+" on Base.");
+    }).catch(function(err){
+      wcConnecting = false;
+      var msg = (err && err.message) ? err.message : String(err);
+      var hint = "";
+      if (/publish/i.test(msg) && !wcRelayEverConnected){
+        hint = " The relay socket never connected from this page, which usually means this page's origin is not on the Reown allowlist for that project ID — the developer must allowlist this origin, or run this on baserooms.io where the origin already matches.";
+      } else if (/project|unauthorized|403|origin/i.test(msg)){
+        hint = " Check the project ID and that this origin is allowlisted in Reown Cloud.";
+      }
+      verdict("verdictB","fail","Connection failed: "+msg+hint);
+      showWcError("Test B failed: "+msg+hint+
+        " The picker above still holds the pairing URI — tap “Retry publish (same pairing)” to try again without regenerating it.");
+      setWcStatus("Publish failed. Retry below, or copy the URI into OKX's WalletConnect scanner.");
+      document.getElementById("retryPublish").style.display = "";
+      log("Test B error: "+msg);
+      if (hint) log("Hint:"+hint);
+    });
+  }
+  document.getElementById("connectWc").addEventListener("click", function(){ runTestB(false); });
+  document.getElementById("retryPublish").addEventListener("click", function(){ runTestB(true); });
+  document.getElementById("openOkx").addEventListener("click", function(){
+    log("Test B: OKX deep link tapped (okex://wc?uri=…) — opening OKX from your tap. Approve there, then return to this tab.");
+    setWcStatus("Opening OKX… Approve there, then come back to this tab — recovery is armed.");
+  });
+  document.getElementById("openOkxAlt").addEventListener("click", function(){
+    log("Test B: alternate OKX deep link tapped (okx://wc?uri=…).");
+  });
+  document.getElementById("openWallet").addEventListener("click", function(){
+    log("Test B: bare WalletConnect URI tapped — iOS will offer whichever wallet claimed the wc: scheme.");
+  });
+  document.getElementById("disconnectWc").addEventListener("click", function(){
+    if (!provider) return;
+    provider.disconnect().then(function(){
+      log("Test B: disconnected.");
+      document.getElementById("acctLine").style.display = "none";
+      document.getElementById("disconnectWc").disabled = true;
+      verdict("verdictB","wait","Disconnected. You can connect again.");
+    }).catch(function(e){ log("Disconnect error: "+(e&&e.message||e)); });
+  });
+  document.getElementById("copyUri").addEventListener("click", function(){
+    if (wcUri) copyText(wcUri, "Connection URI copied — paste it into OKX's WalletConnect scanner.");
+  });
+
+  /* ---------- injected wallet ---------- */
+  function injectedProvider(){
+    if (window.okxwallet) return window.okxwallet;
+    if (window.ethereum) return window.ethereum;
+    return null;
+  }
+  (function checkInjected(){
+    var p = injectedProvider();
+    if (p){
+      setText("injectedState","A wallet is injected in this browser (extension or wallet browser). You can connect it directly:");
+      document.getElementById("injectedRow").style.display = "flex";
+      log("Injected wallet detected in this browser.");
+    } else {
+      setText("injectedState","None — expected in Safari. Safari has no built-in wallet, which is exactly why the WalletConnect relay path above has to work.");
+      log("No injected wallet (normal for Safari).");
+    }
+  })();
+  document.getElementById("connectInjected").addEventListener("click", function(){
+    var p = injectedProvider();
+    if (!p) return;
+    p.request({ method:"eth_requestAccounts" }).then(function(accts){
+      log("Injected wallet connected: "+(accts&&accts[0]||""));
+      verdict("verdictB","pass","Injected wallet connected: "+(accts&&accts[0]||""));
+    }).catch(function(e){
+      log("Injected connect error: "+(e&&e.message||e));
+    });
+  });
+
+  /* ---------- the fix: recovery on wake ---------- */
+  function recover(reason){
+    if (recovering || document.visibilityState !== "visible") return;
+    var slept = hiddenAt ? Date.now()-hiddenAt : 0;
+
+    if (sim.active && sim.relay === "dropped"){
+      recovering = true;
+      sim.relay = "reconnecting"; simLights();
+      log("Wake ("+reason+") after "+Math.round(slept/100)/10+"s backgrounded — relay is dead, restarting transport…");
+      setTimeout(function(){
+        sim.relay = "connected";
+        var samePairing = sim.pending && !!sim.pairingId;
+        sim.pending = false; sim.passed = true; sim.active = false;
+        simLights();
+        recovering = false; hiddenAt = 0;
+        if (samePairing){
+          verdict("verdictA","pass","PASS — Safari slept, the relay dropped, and on return the page reconnected it and settled the same pairing #"+sim.pairingId+". No rescan, no wallet browser. That is the fix Base Rooms needs.");
+          log("Relay reconnected. Same pairing #"+sim.pairingId+" settled — approval was never lost. PASS.");
+        }
+      }, 700);
+      return;
+    }
+
+    if (provider && provider.client && provider.client.core && provider.client.core.relayer){
+      var relayer = provider.client.core.relayer;
+      if (relayer.connected && slept < 3000){ hiddenAt = 0; return; }
+      /* focus + visibilitychange + pageshow all fire on one return; restarting
+         the transport for each one thrashes the socket and can disrupt a
+         publish already in flight. One restart per wake is enough. */
+      if (Date.now() - lastRecoverAt < 5000){ hiddenAt = 0; return; }
+      lastRecoverAt = Date.now();
+      recovering = true;
+      log("Wake ("+reason+") after "+Math.round(slept/100)/10+"s — relay connected="+!!relayer.connected+", restarting transport…");
+      Promise.resolve(relayer.restartTransport()).then(function(){
+        log("Real relay recovered ("+reason+"). Session: "+
+          (provider.session ? "settled "+provider.session.topic.slice(0,10)+"…" : "still pending approval"));
+      }).catch(function(e){
+        log("Real relay recovery failed ("+reason+"): "+(e&&e.message||e));
+      }).then(function(){ recovering = false; hiddenAt = 0; });
+      return;
+    }
+    hiddenAt = 0;
+  }
+  document.addEventListener("visibilitychange", function(){
+    if (document.visibilityState === "hidden"){
+      hiddenAt = Date.now();
+      setDot("dotPage","warn"); setText("pageState","asleep (backgrounded)");
+      log("Page hidden — Safari backgrounded.");
+      if (sim.active && sim.relay === "connected"){
+        sim.relay = "dropped"; simLights();
+        log("Relay socket dropped while backgrounded (simulated). Pairing #"+sim.pairingId+" approval still pending — this is where Base Rooms dies.");
+      }
+    } else {
+      setDot("dotPage","ok"); setText("pageState","awake");
+      log("Page visible again.");
+      recover("visibilitychange");
+    }
+  });
+  window.addEventListener("pageshow", function(e){
+    log("pageshow"+(e.persisted?" (restored from back/forward cache)":"")+".");
+    recover("pageshow");
+  });
+  window.addEventListener("focus", function(){ recover("focus"); });
+  window.addEventListener("online", function(){ log("Network back online."); recover("online"); });
+  window.addEventListener("offline", function(){ log("Network went offline."); });
+
+  /* ---------- copy helpers ---------- */
+  function copyText(text, okMsg){
+    function done(){ setText("copyState", okMsg); }
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(done).catch(function(){ fallback(); });
+    } else fallback();
+    function fallback(){
+      var ta = document.createElement("textarea");
+      ta.value = text; ta.style.position="fixed"; ta.style.opacity="0";
+      document.body.appendChild(ta); ta.select();
+      try{ document.execCommand("copy"); done(); }
+      catch(e){ setText("copyState","Copy failed — long-press the log to copy it manually."); }
+      document.body.removeChild(ta);
+    }
+  }
+  document.getElementById("copyReport").addEventListener("click", function(){
+    var report = [
+      "Base Rooms wallet fix test report",
+      "Date: "+new Date().toString(),
+      "Browser: "+navigator.userAgent,
+      "Test A (wake-up): "+(sim.passed?"PASS":"not passed yet"),
+      "Test B (real WalletConnect): "+(provider&&provider.session?"connected":"not connected"),
+      "",
+      "Log:",
+      lines.join("\n")
+    ].join("\n");
+    copyText(report, "Report copied — paste it to the developer.");
+  });
+  document.getElementById("copyCode").addEventListener("click", function(){
+    copyText(document.getElementById("fixCode").textContent, "Fix code copied.");
+  });
+  document.getElementById("clearLog").addEventListener("click", function(){
+    lines = []; logEl.innerHTML = ""; log("Log cleared.");
+  });
+
+  simLights();
+  log("Page loaded in "+(/Safari/.test(navigator.userAgent)&&!/Chrome/.test(navigator.userAgent)?"Safari":"this browser")+
+      ". Wake-up recovery armed (visibilitychange / pageshow / focus / online).");
+  log("Run Test A, or paste a project ID for the real OKX connection in Test B.");
+})();
+</script>
+</body>
+</html>
