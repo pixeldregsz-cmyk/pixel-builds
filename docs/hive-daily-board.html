@@ -8,8 +8,8 @@
 <section class="card"><h2>Daily tasks</h2><div id="tasks"></div><p class="muted" id="taskcount"></p></section>
 <section class="card"><h2>Pocket tracker</h2><p>Pockets <b id="pockets">0 / 20</b> · Home storage <b id="home">0 / 120</b></p>
 <input type="text" id="item" placeholder="Item name"><button onclick="addItem()">Log in pockets</button><div id="items"></div></section>
-<section class="card"><h2>Ask the Bee</h2><p class="muted">Agent chat via the SuperAgent API — wiring in progress. For now, ask Scout in HivemindOS chat.</p>
-<input type="text" id="q" placeholder="HiveVerse question"><button onclick="document.getElementById('ans').textContent='The Bee is being wired up — check back soon.'">Ask</button><p id="ans"></p></section>
+<section class="card"><h2>Ask the Bee</h2><p class="muted">Agent chat via the SuperAgent API. App registered: x-hivemindos-app: app_7d7e5aafd321. Paid replies route through HivemindOS so the app earns its 5%.</p>
+<input type="text" id="q" placeholder="HiveVerse question"><button onclick="window.open('https://hivemindos.app/chat/','_blank')">Ask the Bee in HivemindOS</button><p id="ans"></p></section>
 <script>
 const $=id=>document.getElementById(id),store=(k,v)=>v===undefined?JSON.parse(localStorage.getItem(k)||'null'):localStorage.setItem(k,JSON.stringify(v));
 function tick(){const n=new Date(),u=Date.UTC(n.getUTCFullYear(),n.getUTCMonth(),n.getUTCDate(),n.getUTCHours(),n.getUTCMinutes(),n.getUTCSeconds());
