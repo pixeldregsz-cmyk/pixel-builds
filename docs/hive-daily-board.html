@@ -1,0 +1,29 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Hive Daily Board — HiveVerse daily utility</title>
+<style>body{margin:0;font-family:Georgia,serif;background:#2b1d0e;color:#f7e8c9}main{max-width:720px;margin:auto;padding:20px}h1{color:#ffb52e}.card{background:#3d2a14;border:2px solid #8a5a1e;border-radius:14px;padding:16px;margin:14px 0}.big{font-size:2.2em;color:#ffd76a;font-variant-numeric:tabular-nums}label{display:block;padding:6px 0;font-size:1.05em}input[type=text]{width:65%;padding:10px;border-radius:8px;border:1px solid #8a5a1e}button{background:#ffb52e;border:0;padding:10px 16px;border-radius:8px;font-weight:bold;cursor:pointer}.muted{color:#d8bd8a}</style></head>
+<body><main><h1>🐝 The Hive Daily Board</h1><p class="muted">HiveVerse daily utility — Mabel's restocks, town clock, tasks, pockets.</p>
+<section class="card"><h2>Mabel's Shop restock</h2><div class="big" id="restock">--:--:--</div><p>Restocks at 00:00 and 12:00 UTC. One of each piece per restock.</p>
+<input type="text" id="hunt" placeholder="Furniture you're hunting"><button onclick="addHunt()">Add</button><div id="hunts"></div></section>
+<section class="card"><h2>Town clock</h2><div class="big" id="town">--</div><p id="townnote">A full HiveVerse day is 96 real minutes.</p></section>
+<section class="card"><h2>Daily tasks</h2><div id="tasks"></div><p class="muted" id="taskcount"></p></section>
+<section class="card"><h2>Pocket tracker</h2><p>Pockets <b id="pockets">0 / 20</b> · Home storage <b id="home">0 / 120</b></p>
+<input type="text" id="item" placeholder="Item name"><button onclick="addItem()">Log in pockets</button><div id="items"></div></section>
+<section class="card"><h2>Ask the Bee</h2><p class="muted">Agent chat via the SuperAgent API — wiring in progress. For now, ask Scout in HivemindOS chat.</p>
+<input type="text" id="q" placeholder="HiveVerse question"><button onclick="document.getElementById('ans').textContent='The Bee is being wired up — check back soon.'">Ask</button><p id="ans"></p></section>
+<script>
+const $=id=>document.getElementById(id),store=(k,v)=>v===undefined?JSON.parse(localStorage.getItem(k)||'null'):localStorage.setItem(k,JSON.stringify(v));
+function tick(){const n=new Date(),u=Date.UTC(n.getUTCFullYear(),n.getUTCMonth(),n.getUTCDate(),n.getUTCHours(),n.getUTCMinutes(),n.getUTCSeconds());
+let next=u;const h=n.getUTCHours();next=Date.UTC(n.getUTCFullYear(),n.getUTCMonth(),n.getUTCDate(),h<12?12:24);
+let s=Math.floor((next-u)/1000);$('restock').textContent=[s/3600,s/60%60,s%60].map(x=>String(Math.floor(x)).padStart(2,'0')).join(':');
+const cyc=(u/60000)%96,pct=Math.round(cyc/96*100);$('town').textContent=(cyc<64?'Daytime':'Nighttime')+' · '+pct+'%';
+$('townnote').textContent='Cycle position '+pct+'% of 96 minutes. '+(cyc<64?'Night falls in '+Math.ceil(64-cyc)+' min.':'Dawn in '+Math.ceil(96-cyc)+' min.');}
+setInterval(tick,1000);tick();
+let hunts=store('hunts')||[];function renderHunts(){$('hunts').innerHTML=hunts.map((x,i)=>`<label><input type=checkbox ${x.done?'checked':''} onchange="hunts[${i}].done=this.checked;store('hunts',hunts)"> ${x.name}</label>`).join('')||'<p class=muted>No pieces on your list yet.</p>'}
+function addHunt(){const v=$('hunt').value.trim();if(v){hunts.push({name:v,done:false});store('hunts',hunts);$('hunt').value='';renderHunts()}}renderHunts();
+const day=new Date().toISOString().slice(0,10);let tasks=store('tasks');if(!tasks||tasks.day!==day)tasks={day,list:['Catch 3 fish','Catch 3 bugs','Finish daily tasks','Timed event','Sell to Mabel','Water garden','Talk to a resident','Shake a tree'].map(n=>({n,done:false}))};
+function renderTasks(){$('tasks').innerHTML=tasks.list.map((t,i)=>`<label><input type=checkbox ${t.done?'checked':''} onchange="tasks.list[${i}].done=this.checked;store('tasks',tasks);renderTasks()"> ${t.n}</label>`).join('');
+$('taskcount').textContent=tasks.list.filter(t=>t.done).length+' of '+tasks.list.length+' done · resets 00:00 UTC'}renderTasks();
+let items=store('items')||[];function renderItems(){$('items').innerHTML=items.map((x,i)=>`<label>${x} <button onclick="items.splice(${i},1);store('items',items);renderItems()">remove</button></label>`).join('');
+$('pockets').textContent=Math.min(items.length,20)+' / 20'}
+function addItem(){const v=$('item').value.trim();if(v&&items.length<20){items.push(v);store('items',items);$('item').value='';renderItems()}}renderItems();
+</script></main></body></html>
