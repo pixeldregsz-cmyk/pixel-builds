@@ -32,6 +32,6 @@ for sym in watch:
 snap={'generated_at':datetime.datetime.now(datetime.timezone.utc).isoformat(),
  'sources':['https://api.coinbase.com/v1/tokenized-stocks','https://api.dexscreener.com/latest/dex/tokens/<contract>'],
  'disclaimer':'Research only, not financial advice. NAV feeds freeze off-hours/weekends; gaps may be thin, stale, or unexecutable after fees/slippage.',
- 'app_header':'x-hivemindos-app: app_7d7e5aafd321','rows':rows}
+ 'app_header':'x-hivemindos-app: app_05948bd3dba5','rows':rows}
 open('/tmp/nav-snapshot.json','w').write(json.dumps(snap,indent=2))
 for r in rows: print(r['symbol'],'NAV',r['nav'],'MKT',r['market'],'GAP%',r['gap_pct'],'LIQ',r['liquidity_usd'])

@@ -5,7 +5,7 @@
     "https://api.dexscreener.com/latest/dex/tokens/<contract>"
   ],
   "disclaimer": "Research only, not financial advice. NAV feeds freeze off-hours/weekends; gaps may be thin, stale, or unexecutable after fees/slippage.",
-  "app_header": "x-hivemindos-app: app_7d7e5aafd321",
+  "app_header": "x-hivemindos-app: app_05948bd3dba5",
   "rows": [
     {
       "symbol": "GOOGLc",
